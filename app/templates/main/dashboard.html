@@ -1,0 +1,194 @@
+{% extends "base.html" %}
+{% block title %}Tổng quan | Hệ thống Quản lý Thi đua Khu dân cư{% endblock %}
+{% block page_title %}Bảng điều khiển tổng quan{% endblock %}
+
+{% block content %}
+{% if current_user.is_area_representative and not current_user.residential_area %}
+<div class="alert alert-warning d-flex align-items-center gap-2">
+  <i class="bi bi-exclamation-triangle-fill fs-5"></i>
+  <div>
+    Tài khoản của bạn chưa được phân công khu dân cư. Vui lòng liên hệ cán bộ phường để được gán khu dân cư phụ trách.
+  </div>
+</div>
+{% endif %}
+
+<!-- Thẻ thống kê (dữ liệu thực từ MySQL) -->
+<div class="row g-3 mb-4">
+  <div class="col-12 col-sm-6 col-xl-3">
+    <div class="card-clean stat-card h-100">
+      <div>
+        <div class="stat-label">Khu dân cư hoạt động</div>
+        <div class="stat-value">{{ total_areas }}</div>
+      </div>
+      <div class="stat-icon"><i class="bi bi-houses-fill"></i></div>
+    </div>
+  </div>
+  <div class="col-12 col-sm-6 col-xl-3">
+    <div class="card-clean stat-card h-100">
+      <div>
+        <div class="stat-label">Đợt bình xét</div>
+        <div class="stat-value">{{ total_periods }}</div>
+      </div>
+      <div class="stat-icon"><i class="bi bi-calendar2-check-fill"></i></div>
+    </div>
+  </div>
+  <div class="col-12 col-sm-6 col-xl-3">
+    <div class="card-clean stat-card h-100">
+      <div>
+        <div class="stat-label">
+          {% if current_user.is_ward_officer %}Tổng hồ sơ bình xét{% else %}Hồ sơ của khu{% endif %}
+        </div>
+        <div class="stat-value">{{ total_forms }}</div>
+      </div>
+      <div class="stat-icon"><i class="bi bi-folder2-open"></i></div>
+    </div>
+  </div>
+  <div class="col-12 col-sm-6 col-xl-3">
+    <div class="card-clean stat-card h-100">
+      <div>
+        <div class="stat-label">Hồ sơ đã phê duyệt</div>
+        <div class="stat-value text-success">{{ approved_count }}</div>
+      </div>
+      <div class="stat-icon"><i class="bi bi-patch-check-fill"></i></div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-3 mb-4">
+  <!-- Biểu đồ thống kê trạng thái hồ sơ (Chart.js) -->
+  <div class="col-12 col-lg-7">
+    <div class="card-clean p-4 h-100">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2 class="h6 fw-semibold mb-0">
+          <i class="bi bi-bar-chart-fill text-success me-2"></i>Phân bố hồ sơ theo trạng thái
+        </h2>
+        <span class="badge bg-light text-dark border">Tiêu chí đang áp dụng: {{ total_criteria }}</span>
+      </div>
+      <div style="position: relative; height: 260px;">
+        <canvas id="formStatusChart"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- Đợt bình xét đang mở -->
+  <div class="col-12 col-lg-5">
+    <div class="card-clean p-4 h-100">
+      <h2 class="h6 fw-semibold mb-3">
+        <i class="bi bi-megaphone-fill text-success me-2"></i>Đợt bình xét đang mở
+      </h2>
+      {% if open_periods %}
+        <div class="list-group list-group-flush">
+          {% for period in open_periods %}
+          <div class="list-group-item px-0">
+            <div class="d-flex justify-content-between align-items-start gap-2">
+              <div>
+                <div class="fw-semibold">{{ period.name }}</div>
+                <div class="small text-muted">
+                  Năm {{ period.year }} &bull;
+                  {{ period.start_date|vn_date }} – {{ period.end_date|vn_date }}
+                </div>
+              </div>
+              <span class="badge bg-{{ period.status_badge }}">{{ period.status_label }}</span>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <div class="text-center text-muted py-4">
+          <i class="bi bi-calendar-x fs-2 d-block mb-2 opacity-50"></i>
+          <div class="small">Hiện chưa có đợt bình xét nào đang mở nộp hồ sơ.</div>
+          <div class="small mt-1">(Bạn sẽ thêm đợt bình xét ở Giai đoạn 3.)</div>
+        </div>
+      {% endif %}
+
+      <div class="mt-3 pt-3 border-top d-flex flex-wrap gap-3 small">
+        <span>Chờ xử lý: <strong class="text-primary">{{ pending_count }}</strong></span>
+        <span>Yêu cầu bổ sung: <strong class="text-warning">{{ revision_count }}</strong></span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Hồ sơ cập nhật gần đây -->
+<div class="card-clean p-4">
+  <h2 class="h6 fw-semibold mb-3">
+    <i class="bi bi-clock-history text-success me-2"></i>Hồ sơ cập nhật gần đây
+  </h2>
+  {% if recent_forms %}
+  <div class="table-responsive">
+    <table class="table table-hover table-admin mb-0">
+      <thead>
+        <tr>
+          <th>Mã hồ sơ</th>
+          <th>Khu dân cư</th>
+          <th>Đợt bình xét</th>
+          <th class="text-end">Điểm tự chấm</th>
+          <th class="text-end">Điểm cuối</th>
+          <th>Trạng thái</th>
+          <th>Cập nhật</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for f in recent_forms %}
+        <tr>
+          <td class="fw-semibold">{{ f.form_code }}</td>
+          <td>{{ f.residential_area.name }}</td>
+          <td>{{ f.evaluation_period.name }}</td>
+          <td class="text-end">{{ "%.2f"|format(f.total_self_score or 0) }}</td>
+          <td class="text-end">{{ "%.2f"|format(f.total_final_score) if f.total_final_score is not none else "—" }}</td>
+          <td><span class="badge bg-{{ f.status_badge }}">{{ f.status_label }}</span></td>
+          <td class="small text-muted">{{ f.updated_at|vn_datetime }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+    <div class="text-center text-muted py-4">
+      <i class="bi bi-inbox fs-2 d-block mb-2 opacity-50"></i>
+      <div class="small">Chưa có hồ sơ bình xét nào trong cơ sở dữ liệu. Chức năng tạo hồ sơ sẽ được triển khai ở Giai đoạn 4.</div>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<script>
+  const ctx = document.getElementById("formStatusChart");
+  if (ctx) {
+    new Chart(ctx, {
+      type: "bar",
+      data: {
+        labels: {{ chart_labels|tojson }},
+        datasets: [{
+          label: "Số lượng hồ sơ",
+          data: {{ chart_values|tojson }},
+          backgroundColor: [
+            "#6c757d",
+            "#0d6efd",
+            "#0dcaf0",
+            "#ffc107",
+            "#1b5e20",
+            "#dc3545"
+          ],
+          borderRadius: 6
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: { display: false }
+        },
+        scales: {
+          y: {
+            beginAtZero: true,
+            ticks: { precision: 0 }
+          }
+        }
+      }
+    });
+  }
+</script>
+{% endblock %}

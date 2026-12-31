@@ -1,0 +1,115 @@
+{% extends "base.html" %}
+{% block title %}Tiêu chí đánh giá | Quản lý Thi đua{% endblock %}
+{% block page_title %}Quản lý tiêu chí đánh giá{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
+  <div>
+    <h2 class="h5 fw-semibold mb-1">Danh sách tiêu chí</h2>
+    <p class="text-muted small mb-0">Tiêu chí được quản lý theo từng đợt bình xét.</p>
+  </div>
+  {% if periods %}
+  <a class="btn btn-brand btn-sm"
+     href="{{ url_for('management.new_criterion', period_id=selected_period_id) }}">
+    <i class="bi bi-plus-lg me-1"></i>Thêm tiêu chí
+  </a>
+  {% endif %}
+</div>
+
+<div class="card-clean p-3 p-md-4">
+  <form method="GET" class="row g-2 mb-3 align-items-end">
+    <div class="col-sm-8 col-lg-6">
+      <label class="form-label small" for="period-filter">Lọc theo đợt bình xét</label>
+      <select class="form-select form-select-sm" id="period-filter" name="period_id">
+        <option value="">Tất cả các đợt</option>
+        {% for period in periods %}
+        <option value="{{ period.id }}" {{ "selected" if selected_period_id == period.id }}>
+          {{ period.year }} — {{ period.name }}
+        </option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-sm-8 col-lg-4">
+      <label class="form-label small" for="criterion-search">Tìm mã, nhóm hoặc tên</label>
+      <input class="form-control form-control-sm" id="criterion-search" name="q"
+             value="{{ search }}" placeholder="Từ khóa">
+    </div>
+    <div class="col-auto">
+      <button class="btn btn-outline-brand btn-sm" type="submit">
+        <i class="bi bi-search me-1"></i>Lọc
+      </button>
+      {% if search or selected_period_id %}
+      <a class="btn btn-light border btn-sm" href="{{ url_for('management.criteria') }}">Xóa lọc</a>
+      {% endif %}
+    </div>
+  </form>
+
+  <div class="table-responsive">
+    <table class="table table-hover table-admin align-middle mb-0">
+      <thead>
+        <tr>
+          <th>Đợt bình xét</th>
+          <th>Mã</th>
+          <th>Nhóm</th>
+          <th>Tên tiêu chí</th>
+          <th>Điểm tối đa</th>
+          <th>Minh chứng</th>
+          <th>Trạng thái</th>
+          <th class="text-end">Thao tác</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for criterion in criteria.items %}
+        <tr>
+          <td>{{ criterion.evaluation_period.year }}</td>
+          <td class="fw-semibold">{{ criterion.code }}</td>
+          <td>{{ criterion.group_name }}</td>
+          <td>{{ criterion.name }}</td>
+          <td>{{ "%.2f"|format(criterion.max_score) }}</td>
+          <td>{{ "Bắt buộc" if criterion.require_evidence else "Không" }}</td>
+          <td>
+            <span class="badge bg-{{ 'success' if criterion.is_active else 'secondary' }}">
+              {{ "Đang áp dụng" if criterion.is_active else "Ngừng áp dụng" }}
+            </span>
+          </td>
+          <td class="text-end text-nowrap">
+            <a class="btn btn-outline-brand btn-sm"
+               href="{{ url_for('management.edit_criterion', criterion_id=criterion.id) }}"
+               aria-label="Sửa {{ criterion.name }}">
+              <i class="bi bi-pencil-square"></i>
+            </a>
+            <button type="button" class="btn btn-outline-danger btn-sm"
+                    data-bs-toggle="modal" data-bs-target="#confirmActionModal"
+                    data-action-url="{{ url_for('management.delete_criterion', criterion_id=criterion.id) }}"
+                    data-confirm-title="Xóa tiêu chí"
+                    data-confirm-message="Không thể xóa tiêu chí đã được sử dụng trong hồ sơ."
+                    data-confirm-btn="Xóa tiêu chí"
+                    aria-label="Xóa {{ criterion.name }}">
+              <i class="bi bi-trash"></i>
+            </button>
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="8" class="text-center text-muted py-4">Chưa có tiêu chí phù hợp.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  {% if criteria.pages > 1 %}
+  <nav class="mt-3" aria-label="Phân trang tiêu chí">
+    <ul class="pagination pagination-sm justify-content-end mb-0">
+      {% for page in criteria.iter_pages() %}
+        {% if page %}
+        <li class="page-item {{ 'active' if page == criteria.page }}">
+          <a class="page-link" href="{{ url_for('management.criteria', page=page, period_id=selected_period_id, q=search) }}">{{ page }}</a>
+        </li>
+        {% else %}
+        <li class="page-item disabled"><span class="page-link">…</span></li>
+        {% endif %}
+      {% endfor %}
+    </ul>
+  </nav>
+  {% endif %}
+</div>
+{% endblock %}

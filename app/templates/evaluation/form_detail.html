@@ -1,0 +1,175 @@
+{% extends "base.html" %}
+{% block title %}{{ evaluation_form.form_code }} | Hồ sơ bình xét{% endblock %}
+{% block page_title %}Chi tiết hồ sơ bình xét{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
+  <div>
+    <div class="text-muted small">Mã hồ sơ</div>
+    <h2 class="h5 fw-semibold mb-0">{{ evaluation_form.form_code }}</h2>
+  </div>
+  <div class="d-flex gap-2">
+    <span class="badge bg-{{ evaluation_form.status_badge }} align-self-center">
+      {{ evaluation_form.status_label }}
+    </span>
+    {% if can_edit %}
+    <a class="btn btn-brand btn-sm" href="{{ url_for('evaluation.edit_form', form_id=evaluation_form.id) }}">
+      <i class="bi bi-pencil-square me-1"></i>Chấm điểm / Cập nhật
+    </a>
+    <form method="POST" action="{{ url_for('evaluation.submit_form', form_id=evaluation_form.id) }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button class="btn btn-success btn-sm" type="submit">
+        <i class="bi bi-send me-1"></i>{{ "Nộp lại hồ sơ" if evaluation_form.status == "needs_revision" else "Nộp hồ sơ" }}
+      </button>
+    </form>
+    {% endif %}
+    {% if current_user.is_ward_officer and evaluation_form.status in ["submitted", "under_review"] %}
+    <a class="btn btn-brand btn-sm" href="{{ url_for('evaluation.review_form', form_id=evaluation_form.id) }}">
+      <i class="bi bi-clipboard-check me-1"></i>Kiểm tra hồ sơ
+    </a>
+    {% endif %}
+    <a class="btn btn-light border btn-sm align-self-center" href="{{ url_for('evaluation.forms_list') }}">Quay lại</a>
+  </div>
+</div>
+
+<div class="card-clean p-3 p-md-4 mb-3">
+  <div class="row g-3">
+    <div class="col-md-4">
+      <div class="small text-muted">Khu dân cư</div>
+      <div class="fw-semibold">{{ evaluation_form.residential_area.name }}</div>
+    </div>
+    <div class="col-md-4">
+      <div class="small text-muted">Đợt bình xét</div>
+      <div class="fw-semibold">{{ evaluation_form.evaluation_period.name }}</div>
+    </div>
+    <div class="col-md-3">
+      <div class="small text-muted">Danh hiệu đề xuất</div>
+      <div class="fw-semibold">{{ evaluation_form.proposed_title or "Chưa đề xuất" }}</div>
+    </div>
+    <div class="col-md-3">
+      <div class="small text-muted">Danh hiệu được xét</div>
+      <div class="fw-semibold">{{ evaluation_form.award_title or "Chưa có kết quả" }}</div>
+    </div>
+    {% if evaluation_form.award_grade %}
+    <div class="col-md-3">
+      <div class="small text-muted">Mức xếp loại</div>
+      <div class="fw-semibold">{{ award_grade_labels[evaluation_form.award_grade] }}</div>
+    </div>
+    {% endif %}
+    {% if evaluation_form.grading_note %}
+    <div class="col-12">
+      <div class="small text-muted">Kết quả xét danh hiệu / Lý do từ chối</div>
+      <div class="alert {{ 'alert-success' if evaluation_form.status == 'approved' else 'alert-danger' }} py-2 mb-0">
+        {{ evaluation_form.grading_note }}
+      </div>
+    </div>
+    {% endif %}
+    <div class="col-12">
+      <div class="small text-muted">Tóm tắt thành tích</div>
+      <div>{{ evaluation_form.summary or "Chưa có nội dung." }}</div>
+    </div>
+    {% if evaluation_form.officer_note %}
+    <div class="col-12">
+      <div class="small text-muted">Ý kiến cán bộ phường</div>
+      <div class="alert alert-warning py-2 mb-0">{{ evaluation_form.officer_note }}</div>
+    </div>
+    {% endif %}
+    <div class="col-md-6">
+      <div class="small text-muted">Tổng điểm tự chấm</div>
+      <div class="fs-5 fw-bold text-success">{{ "%.2f"|format(evaluation_form.total_self_score or 0) }}</div>
+    </div>
+    <div class="col-md-6">
+      <div class="small text-muted">Tổng điểm cuối cùng</div>
+      <div class="fs-5 fw-bold">{{ "%.2f"|format(evaluation_form.total_final_score) if evaluation_form.total_final_score is not none else "Chưa được cán bộ chấm" }}</div>
+    </div>
+  </div>
+</div>
+
+<div class="card-clean p-3 p-md-4">
+  <h3 class="h6 fw-semibold mb-3">Chi tiết tự chấm và minh chứng</h3>
+  <div class="table-responsive">
+    <table class="table table-admin align-middle mb-0">
+      <thead>
+        <tr>
+          <th>Tiêu chí</th>
+          <th class="text-end">Điểm tối đa</th>
+          <th class="text-end">Điểm tự chấm</th>
+          <th class="text-end">Điểm cán bộ</th>
+          <th>Điểm liệt</th>
+          <th>Giải trình</th>
+          <th>Nhận xét cán bộ</th>
+          <th>Minh chứng</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for detail in details %}
+        <tr>
+          <td>
+            <div class="fw-semibold">{{ detail.criterion.code }} — {{ detail.criterion.name }}</div>
+            <div class="small text-muted">{{ detail.criterion.group_name }}</div>
+          </td>
+          <td class="text-end">{{ "%.2f"|format(detail.criterion.max_score) }}</td>
+          <td class="text-end fw-semibold">{{ "%.2f"|format(detail.self_score) }}</td>
+          <td class="text-end">{{ "%.2f"|format(detail.officer_score) if detail.officer_score is not none else "—" }}</td>
+          <td>
+            {% set rule, threshold = detail_rules[detail.id] %}
+            {% if rule == "min_percent" %}
+              {{ "%.2f"|format(detail.actual_percentage) ~ "%" if detail.actual_percentage is not none else "Chưa đánh giá" }}
+              {% if detail.actual_percentage is not none and threshold is not none and detail.actual_percentage < threshold %}
+              <span class="badge bg-danger">Dưới ngưỡng {{ "%.2f"|format(threshold) }}%</span>
+              {% endif %}
+            {% elif rule == "critical_violation" %}
+              <span class="badge bg-{{ 'danger' if detail.critical_violation else 'success' }}">
+                {{ "Có vi phạm" if detail.critical_violation else "Không vi phạm" if detail.officer_score is not none else "Chưa đánh giá" }}
+              </span>
+            {% else %}
+              —
+            {% endif %}
+          </td>
+          <td>{{ detail.self_note or "—" }}</td>
+          <td>{{ detail.officer_note or "—" }}</td>
+          <td>
+            {% for evidence in detail.evidences.all() %}
+            <a class="d-block small"
+               href="{{ url_for('evaluation.view_evidence', form_id=evaluation_form.id, evidence_id=evidence.id) }}"
+               target="_blank" rel="noopener noreferrer">
+              <i class="bi bi-eye me-1"></i>{{ evidence.original_filename }}
+            </a>
+            {% else %}
+            <span class="text-muted small">Chưa có</span>
+            {% endfor %}
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="8" class="text-center text-muted py-4">Hồ sơ chưa có chi tiết tiêu chí.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="card-clean p-3 p-md-4 mt-3">
+  <h3 class="h6 fw-semibold mb-3">Lịch sử xử lý</h3>
+  {% if histories %}
+  <div class="table-responsive">
+    <table class="table table-sm table-admin align-middle mb-0">
+      <thead>
+        <tr><th>Thời điểm</th><th>Người thực hiện</th><th>Thao tác</th><th>Ghi chú</th></tr>
+      </thead>
+      <tbody>
+        {% for history in histories %}
+        <tr>
+          <td class="text-nowrap">{{ history.created_at|vn_datetime }}</td>
+          <td>{{ history.actor.full_name }}</td>
+          <td>{{ history_action_labels.get(history.action, history.action) }}</td>
+          <td>{{ history.note or "—" }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="small text-muted">Chưa có thao tác nào được ghi nhận.</div>
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,127 @@
+{% extends "base.html" %}
+{% block title %}Kiểm tra {{ evaluation_form.form_code }} | Bình xét thi đua{% endblock %}
+{% block page_title %}Kiểm tra và bình xét hồ sơ{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
+  <div>
+    <div class="text-muted small">Mã hồ sơ</div>
+    <h2 class="h5 fw-semibold mb-0">{{ evaluation_form.form_code }}</h2>
+    <div class="small text-muted">
+      {{ evaluation_form.residential_area.name }} · {{ evaluation_form.evaluation_period.name }}
+    </div>
+  </div>
+  <div class="d-flex align-items-center gap-2">
+    <span class="badge bg-{{ evaluation_form.status_badge }}">{{ evaluation_form.status_label }}</span>
+    <a class="btn btn-light border btn-sm" href="{{ url_for('evaluation.form_detail', form_id=evaluation_form.id) }}">Xem hồ sơ</a>
+  </div>
+</div>
+
+<div class="card-clean p-3 p-md-4 mb-3">
+  <div class="row g-3">
+    <div class="col-md-4">
+      <div class="small text-muted">Danh hiệu đề xuất</div>
+      <div class="fw-semibold">{{ evaluation_form.proposed_title or "Chưa đề xuất" }}</div>
+    </div>
+    <div class="col-md-8">
+      <div class="small text-muted">Tóm tắt thành tích</div>
+      <div>{{ evaluation_form.summary or "Chưa có nội dung." }}</div>
+    </div>
+  </div>
+  <div class="form-text mt-3">
+    Khi hoàn tất kiểm tra, hệ thống tự từ chối hồ sơ có điểm liệt; nếu không, tự xếp loại theo tổng điểm và điểm từng tiêu chí.
+    TC10 được xét theo điểm cán bộ: tối thiểu 7,65/9 để xét Xuất sắc hoặc 6,75/9 để xét Khá.
+  </div>
+</div>
+
+<div class="card-clean p-3 p-md-4">
+  <form method="POST" novalidate>
+    {{ form.hidden_tag() }}
+    <div class="alert alert-warning small">
+      Khi hoàn tất kiểm tra, hồ sơ có vi phạm tuyệt đối hoặc tỷ lệ dưới ngưỡng sẽ tự bị từ chối.
+      Hồ sơ không đạt điều kiện điểm xếp loại cũng sẽ nhận kết quả Không đạt.
+    </div>
+    <div class="table-responsive">
+      <table class="table table-admin align-middle">
+        <thead>
+          <tr>
+            <th>Tiêu chí</th>
+            <th class="text-end">Tối đa</th>
+            <th class="text-end">Điểm tự chấm</th>
+            <th style="min-width: 150px;">Điểm cán bộ</th>
+            <th style="min-width: 220px;">Kiểm tra điểm liệt</th>
+            <th style="min-width: 230px;">Nhận xét tiêu chí</th>
+            <th>Minh chứng</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for detail, entry in detail_rows %}
+          <tr>
+            <td>
+              {{ entry.form.detail_id() }}
+              <div class="fw-semibold">{{ detail.criterion.code }} — {{ detail.criterion.name }}</div>
+              <div class="small text-muted">{{ detail.criterion.group_name }}</div>
+            </td>
+            <td class="text-end">{{ "%.2f"|format(detail.criterion.max_score) }}</td>
+            <td class="text-end">{{ "%.2f"|format(detail.self_score) }}</td>
+            <td>
+              {{ entry.form.officer_score(class="form-control form-control-sm" + (" is-invalid" if entry.form.officer_score.errors else ""), min="0", max=detail.criterion.max_score, step="0.01") }}
+              {% for error in entry.form.officer_score.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+            </td>
+            <td>
+              {% set rule, threshold = detail_rules[detail.id] %}
+              {% if rule == "min_percent" %}
+                {{ entry.form.actual_percentage(class="form-control form-control-sm" + (" is-invalid" if entry.form.actual_percentage.errors else ""), min="0", max="100", step="0.01", placeholder="Tỷ lệ thực tế") }}
+                <div class="form-text">Ngưỡng tối thiểu: {{ "%.2f"|format(threshold) }}%</div>
+                {% for error in entry.form.actual_percentage.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+              {% elif rule == "critical_violation" %}
+                <div class="form-check">
+                  {{ entry.form.critical_violation(class="form-check-input" + (" is-invalid" if entry.form.critical_violation.errors else "")) }}
+                  {{ entry.form.critical_violation.label(class="form-check-label small") }}
+                </div>
+                {% for error in entry.form.critical_violation.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+              {% else %}
+                <span class="text-muted">—</span>
+              {% endif %}
+            </td>
+            <td>
+              {{ entry.form.officer_note(class="form-control form-control-sm", rows="2") }}
+            </td>
+            <td>
+              {% for evidence in detail.evidences.all() %}
+              <a class="d-block small"
+                 href="{{ url_for('evaluation.view_evidence', form_id=evaluation_form.id, evidence_id=evidence.id) }}"
+                 target="_blank" rel="noopener noreferrer"
+                 aria-label="Mở xem minh chứng {{ evidence.original_filename }}">
+                <i class="bi bi-eye me-1"></i>{{ evidence.original_filename }}
+              </a>
+              {% else %}
+              <span class="text-muted small">Chưa có</span>
+              {% endfor %}
+            </td>
+          </tr>
+          {% else %}
+          <tr><td colspan="7" class="text-center text-muted py-4">Hồ sơ không có tiêu chí.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    <div class="row g-3">
+      <div class="col-12">
+        {{ form.officer_note.label(class="form-label") }}
+        {{ form.officer_note(class="form-control" + (" is-invalid" if form.officer_note.errors else ""), rows="3") }}
+        {% for error in form.officer_note.errors %}<div class="invalid-feedback">{{ error }}</div>{% endfor %}
+        <div class="form-text">Bắt buộc nhập lý do khi yêu cầu bổ sung hoặc từ chối.</div>
+      </div>
+    </div>
+
+    <div class="d-flex flex-wrap gap-2 mt-4">
+      {{ form.save_review(class="btn btn-outline-brand btn-sm") }}
+      {{ form.request_revision(class="btn btn-warning btn-sm") }}
+      {{ form.complete_review(class="btn btn-success btn-sm") }}
+      {{ form.reject(class="btn btn-outline-danger btn-sm") }}
+    </div>
+  </form>
+</div>
+{% endblock %}

@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}Hệ thống Quản lý Thi đua Khu dân cư{% endblock %}</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <link href="{{ url_for('static', filename='css/style.css') }}" rel="stylesheet">
+  {% block extra_css %}{% endblock %}
+</head>
+<body>
+  {% block layout %}
+    {% if current_user.is_authenticated %}
+    <div class="app-wrapper">
+      <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+
+      <aside class="app-sidebar" id="appSidebar">
+        <div class="sidebar-brand">
+          <a href="{{ url_for('main.dashboard') }}" class="d-flex align-items-center gap-2 text-decoration-none text-white">
+            <i class="bi bi-award-fill fs-4 text-warning"></i>
+            <div>
+              <div class="fw-semibold small text-uppercase">Thi đua Khu dân cư</div>
+              <div class="text-white-50" style="font-size: 0.7rem;">Quản lý hành chính phường</div>
+            </div>
+          </a>
+        </div>
+
+        <nav class="sidebar-nav nav flex-column mt-2">
+          <div class="sidebar-section-label">Chung</div>
+          <a class="nav-link {% if request.endpoint == 'main.dashboard' %}active{% endif %}"
+             href="{{ url_for('main.dashboard') }}">
+            <i class="bi bi-speedometer2"></i>
+            <span>Tổng quan</span>
+          </a>
+
+          {% if current_user.is_ward_officer %}
+          <div class="sidebar-section-label">Quản lý danh mục (GĐ 3)</div>
+          <a class="nav-link {% if request.endpoint in ['management.residential_areas', 'management.new_residential_area', 'management.edit_residential_area'] %}active{% endif %}"
+             href="{{ url_for('management.residential_areas') }}">
+            <i class="bi bi-houses"></i><span>Khu dân cư</span>
+          </a>
+          <a class="nav-link {% if request.endpoint in ['management.evaluation_periods', 'management.new_evaluation_period', 'management.edit_evaluation_period'] %}active{% endif %}"
+             href="{{ url_for('management.evaluation_periods') }}">
+            <i class="bi bi-calendar-event"></i><span>Đợt bình xét</span>
+          </a>
+          <a class="nav-link {% if request.endpoint in ['management.criteria', 'management.new_criterion', 'management.edit_criterion'] %}active{% endif %}"
+             href="{{ url_for('management.criteria') }}">
+            <i class="bi bi-list-check"></i><span>Tiêu chí đánh giá</span>
+          </a>
+
+          <div class="sidebar-section-label">Nghiệp vụ bình xét (GĐ 4–5)</div>
+          <a class="nav-link {% if request.endpoint in ['evaluation.forms_list', 'evaluation.form_detail', 'evaluation.review_form'] %}active{% endif %}"
+             href="{{ url_for('evaluation.forms_list') }}">
+            <i class="bi bi-folder2-open"></i><span>Hồ sơ bình xét</span>
+          </a>
+          <a class="nav-link {% if request.endpoint == 'evaluation.statistics' %}active{% endif %}"
+             href="{{ url_for('evaluation.statistics') }}">
+            <i class="bi bi-bar-chart-line"></i><span>Thống kê &amp; Tổng hợp</span>
+          </a>
+          {% else %}
+          <div class="sidebar-section-label">Khu dân cư (GĐ 4)</div>
+          <a class="nav-link {% if request.endpoint in ['evaluation.forms_list', 'evaluation.form_detail', 'evaluation.edit_form'] %}active{% endif %}"
+             href="{{ url_for('evaluation.forms_list') }}">
+            <i class="bi bi-folder2-open"></i><span>Hồ sơ của khu</span>
+          </a>
+          <a class="nav-link {% if request.endpoint == 'evaluation.new_form' %}active{% endif %}"
+             href="{{ url_for('evaluation.new_form') }}">
+            <i class="bi bi-plus-circle"></i><span>Tạo hồ sơ mới</span>
+          </a>
+          {% endif %}
+
+          <div class="sidebar-section-label">Tài khoản</div>
+          <a class="nav-link {% if request.endpoint == 'auth.profile' %}active{% endif %}"
+             href="{{ url_for('auth.profile') }}">
+            <i class="bi bi-person-circle"></i>
+            <span>Thông tin cá nhân</span>
+          </a>
+        </nav>
+
+        <div class="sidebar-footer">
+          {% if current_user.is_area_representative %}
+            <div class="text-white-50">Khu phụ trách:</div>
+            <div class="fw-semibold text-white">
+              {{ current_user.residential_area.name if current_user.residential_area else 'Chưa phân công' }}
+            </div>
+          {% else %}
+            <div><i class="bi bi-shield-check me-1"></i>Quyền Cán bộ phường</div>
+          {% endif %}
+        </div>
+      </aside>
+
+      <div class="app-main">
+        <header class="app-header">
+          <div class="d-flex align-items-center gap-2">
+            <button type="button" class="btn btn-outline-secondary btn-sm d-lg-none" id="sidebarToggle" aria-label="Mở menu">
+              <i class="bi bi-list fs-5"></i>
+            </button>
+            <h1 class="h5 mb-0 fw-semibold">{% block page_title %}Tổng quan{% endblock %}</h1>
+          </div>
+
+          <div class="d-flex align-items-center gap-3">
+            {% if current_user.is_area_representative %}
+            <a class="btn btn-light btn-sm border position-relative"
+               href="{{ url_for('notifications.notification_list') }}"
+               aria-label="Thông báo">
+              <i class="bi bi-bell"></i>
+              {% if unread_notification_count %}
+              <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger">
+                {{ unread_notification_count }}
+              </span>
+              {% endif %}
+            </a>
+            {% endif %}
+            <div class="dropdown">
+              <button class="btn btn-light btn-sm border dropdown-toggle d-flex align-items-center gap-2"
+                      type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                <i class="bi bi-person-badge text-success"></i>
+                <span class="d-none d-sm-inline fw-medium">{{ current_user.full_name }}</span>
+              </button>
+              <ul class="dropdown-menu dropdown-menu-end shadow-sm">
+                <li class="px-3 py-2 border-bottom">
+                  <div class="fw-semibold small">{{ current_user.full_name }}</div>
+                  <div class="text-muted" style="font-size: 0.75rem;">
+                    {{ current_user.role.name if current_user.role else 'Chưa phân quyền' }}
+                  </div>
+                </li>
+                <li>
+                  <a class="dropdown-item small" href="{{ url_for('auth.profile') }}">
+                    <i class="bi bi-person-gear me-2"></i>Thông tin &amp; Đổi mật khẩu
+                  </a>
+                </li>
+                <li><hr class="dropdown-divider"></li>
+                <li>
+                  <form method="POST" action="{{ url_for('auth.logout') }}" class="m-0">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="submit" class="dropdown-item small text-danger">
+                      <i class="bi bi-box-arrow-right me-2"></i>Đăng xuất
+                    </button>
+                  </form>
+                </li>
+              </ul>
+            </div>
+          </div>
+        </header>
+
+        <main class="app-content">
+          {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+              {% for category, message in messages %}
+                <div class="alert alert-{{ category }} alert-dismissible fade show shadow-sm" role="alert">
+                  {{ message }}
+                  <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Đóng"></button>
+                </div>
+              {% endfor %}
+            {% endif %}
+          {% endwith %}
+
+          {% block content %}{% endblock %}
+        </main>
+
+        <footer class="app-footer d-flex flex-wrap justify-content-between gap-2">
+          <span>ResidentialEmulationSystem — Quản lý Hồ sơ &amp; Bình xét Danh hiệu Thi đua Khu dân cư</span>
+          <span>Flask &amp; MySQL</span>
+        </footer>
+      </div>
+    </div>
+
+    <!-- Modal xác nhận dùng chung -->
+    <div class="modal fade" id="confirmActionModal" tabindex="-1" aria-hidden="true">
+      <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+          <div class="modal-header">
+            <h5 class="modal-title h6 fw-semibold" id="confirmActionTitle">Xác nhận thao tác</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+          </div>
+          <div class="modal-body" id="confirmActionBody">
+            Bạn có chắc chắn muốn thực hiện thao tác này?
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Hủy</button>
+            <form id="confirmActionForm" method="POST" action="" class="m-0">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button type="submit" id="confirmActionSubmit" class="btn btn-danger btn-sm">Xác nhận</button>
+            </form>
+          </div>
+        </div>
+      </div>
+    </div>
+    {% else %}
+      {{ self.content() }}
+    {% endif %}
+  {% endblock %}
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+  {% block extra_js %}{% endblock %}
+</body>
+</html>

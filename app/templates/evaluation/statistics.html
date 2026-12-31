@@ -1,0 +1,143 @@
+{% extends "base.html" %}
+{% block title %}Thống kê bình xét | Quản lý Thi đua{% endblock %}
+{% block page_title %}Thống kê và tổng hợp kết quả{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
+  <div>
+    <h2 class="h5 fw-semibold mb-1">Tổng hợp hồ sơ bình xét</h2>
+    <p class="text-muted small mb-0">Số liệu được truy vấn trực tiếp từ hồ sơ trong cơ sở dữ liệu.</p>
+  </div>
+  <form method="GET" class="d-flex gap-2 align-items-center">
+    <label class="small text-muted text-nowrap" for="period-filter">Đợt bình xét</label>
+    <select class="form-select form-select-sm" id="period-filter" name="period_id">
+      <option value="">Tất cả các đợt</option>
+      {% for period in periods %}
+      <option value="{{ period.id }}" {{ "selected" if selected_period_id == period.id }}>
+        {{ period.year }} — {{ period.name }}
+      </option>
+      {% endfor %}
+    </select>
+    <button class="btn btn-outline-brand btn-sm" type="submit">Lọc</button>
+  </form>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-6 col-xl-3">
+    <div class="card-clean stat-card h-100">
+      <div><div class="stat-label">Tổng hồ sơ</div><div class="stat-value">{{ total_forms }}</div></div>
+      <div class="stat-icon"><i class="bi bi-folder2-open"></i></div>
+    </div>
+  </div>
+  <div class="col-6 col-xl-3">
+    <div class="card-clean stat-card h-100">
+      <div><div class="stat-label">Chờ kiểm tra</div><div class="stat-value">{{ status_counts.get("submitted", 0) + status_counts.get("under_review", 0) }}</div></div>
+      <div class="stat-icon"><i class="bi bi-hourglass-split"></i></div>
+    </div>
+  </div>
+  <div class="col-6 col-xl-3">
+    <div class="card-clean stat-card h-100">
+      <div><div class="stat-label">Cần bổ sung</div><div class="stat-value text-warning">{{ status_counts.get("needs_revision", 0) }}</div></div>
+      <div class="stat-icon"><i class="bi bi-exclamation-circle"></i></div>
+    </div>
+  </div>
+  <div class="col-6 col-xl-3">
+    <div class="card-clean stat-card h-100">
+      <div><div class="stat-label">Đã phê duyệt</div><div class="stat-value text-success">{{ status_counts.get("approved", 0) }}</div></div>
+      <div class="stat-icon"><i class="bi bi-patch-check"></i></div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-12 col-lg-7">
+    <div class="card-clean p-3 p-md-4 h-100">
+      <h3 class="h6 fw-semibold mb-3">Hồ sơ theo trạng thái</h3>
+      <div style="position: relative; height: 280px;">
+        <canvas id="evaluationStatusChart"></canvas>
+      </div>
+    </div>
+  </div>
+  <div class="col-12 col-lg-5">
+    <div class="card-clean p-3 p-md-4 h-100">
+      <h3 class="h6 fw-semibold mb-3">Điểm trung bình</h3>
+      <div class="d-flex justify-content-between border-bottom py-3">
+        <span class="text-muted">Tự chấm</span>
+        <strong>{{ "%.2f"|format(average_self_score) if average_self_score is not none else "—" }}</strong>
+      </div>
+      <div class="d-flex justify-content-between py-3">
+        <span class="text-muted">Điểm cuối</span>
+        <strong>{{ "%.2f"|format(average_final_score) if average_final_score is not none else "—" }}</strong>
+      </div>
+      {% if selected_period %}
+      <div class="small text-muted mt-3">Đợt: {{ selected_period.year }} — {{ selected_period.name }}</div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<div class="card-clean p-3 p-md-4">
+  <h3 class="h6 fw-semibold mb-3">Kết quả theo khu dân cư</h3>
+  <div class="table-responsive">
+    <table class="table table-hover table-admin align-middle mb-0">
+      <thead>
+        <tr>
+          <th>Khu dân cư</th>
+          <th class="text-end">Tổng</th>
+          <th class="text-end">Nháp</th>
+          <th class="text-end">Đã nộp</th>
+          <th class="text-end">Đang kiểm tra</th>
+          <th class="text-end">Bổ sung</th>
+          <th class="text-end">Phê duyệt</th>
+          <th class="text-end">Từ chối</th>
+          <th class="text-end">Điểm cuối TB</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for area in area_rows %}
+        <tr>
+          <td><span class="fw-semibold">{{ area.area_code }}</span> — {{ area.area_name }}</td>
+          <td class="text-end">{{ area.total_forms }}</td>
+          <td class="text-end">{{ area.draft_count }}</td>
+          <td class="text-end">{{ area.submitted_count }}</td>
+          <td class="text-end">{{ area.under_review_count }}</td>
+          <td class="text-end">{{ area.needs_revision_count }}</td>
+          <td class="text-end">{{ area.approved_count }}</td>
+          <td class="text-end">{{ area.rejected_count }}</td>
+          <td class="text-end">{{ "%.2f"|format(area.average_final_score) if area.average_final_score is not none else "—" }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="9" class="text-center text-muted py-4">Chưa có dữ liệu khu dân cư.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<script>
+  const chartCanvas = document.getElementById("evaluationStatusChart");
+  if (chartCanvas) {
+    new Chart(chartCanvas, {
+      type: "bar",
+      data: {
+        labels: {{ chart_labels|tojson }},
+        datasets: [{
+          label: "Số hồ sơ",
+          data: {{ chart_values|tojson }},
+          backgroundColor: ["#6c757d", "#0d6efd", "#0dcaf0", "#ffc107", "#1b5e20", "#dc3545"],
+          borderRadius: 6
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: { y: { beginAtZero: true, ticks: { precision: 0 } } }
+      }
+    });
+  }
+</script>
+{% endblock %}

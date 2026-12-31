@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block title %}{{ page_heading }} | Quản lý Thi đua{% endblock %}
+{% block page_title %}{{ page_heading }}{% endblock %}
+
+{% block content %}
+<div class="card-clean p-3 p-md-4" style="max-width: 900px;">
+  <form method="POST" novalidate>
+    {{ form.hidden_tag() }}
+    <div class="row g-3">
+      <div class="col-md-8">
+        {{ form.name.label(class="form-label") }}
+        {{ form.name(class="form-control" + (" is-invalid" if form.name.errors else "")) }}
+        {% for error in form.name.errors %}<div class="invalid-feedback">{{ error }}</div>{% endfor %}
+      </div>
+      <div class="col-md-4">
+        {{ form.year.label(class="form-label") }}
+        {{ form.year(class="form-control" + (" is-invalid" if form.year.errors else ""), min="2000", max="2100") }}
+        {% for error in form.year.errors %}<div class="invalid-feedback">{{ error }}</div>{% endfor %}
+      </div>
+      <div class="col-md-4">
+        {{ form.start_date.label(class="form-label") }}
+        {{ form.start_date(class="form-control" + (" is-invalid" if form.start_date.errors else "")) }}
+        {% for error in form.start_date.errors %}<div class="invalid-feedback">{{ error }}</div>{% endfor %}
+      </div>
+      <div class="col-md-4">
+        {{ form.end_date.label(class="form-label") }}
+        {{ form.end_date(class="form-control" + (" is-invalid" if form.end_date.errors else "")) }}
+        {% for error in form.end_date.errors %}<div class="invalid-feedback">{{ error }}</div>{% endfor %}
+      </div>
+      <div class="col-md-4">
+        {{ form.status.label(class="form-label") }}
+        {{ form.status(class="form-select" + (" is-invalid" if form.status.errors else "")) }}
+        {% for error in form.status.errors %}<div class="invalid-feedback">{{ error }}</div>{% endfor %}
+      </div>
+      <div class="col-12">
+        {{ form.description.label(class="form-label") }}
+        {{ form.description(class="form-control", rows="4") }}
+      </div>
+    </div>
+    <div class="form-text mt-3">
+      Chọn trạng thái “Đang mở nộp hồ sơ” và ngày bắt đầu/kết thúc nhận hồ sơ.
+      Sau ngày kết thúc, đợt sẽ tự chuyển sang “Đang kiểm tra” khi hệ thống được truy cập;
+      cán bộ có 10 ngày để kiểm tra, sau đó đợt tự chuyển sang “Đã kết thúc”.
+      Cán bộ có thể đóng sớm nếu đã xét duyệt xong.
+    </div>
+    <div class="d-flex gap-2 mt-4">
+      {{ form.submit(class="btn btn-brand btn-sm px-3") }}
+      <a class="btn btn-light border btn-sm" href="{{ url_for('management.evaluation_periods') }}">Hủy</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

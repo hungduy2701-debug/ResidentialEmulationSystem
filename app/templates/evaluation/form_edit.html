@@ -1,0 +1,128 @@
+{% extends "base.html" %}
+{% block title %}Cập nhật {{ evaluation_form.form_code }} | Hồ sơ bình xét{% endblock %}
+{% block page_title %}Tự chấm điểm hồ sơ{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
+  <div>
+    <div class="text-muted small">Mã hồ sơ</div>
+    <h2 class="h5 fw-semibold mb-0">{{ evaluation_form.form_code }}</h2>
+    <div class="small text-muted">{{ evaluation_form.evaluation_period.name }}</div>
+  </div>
+  <a class="btn btn-light border btn-sm" href="{{ url_for('evaluation.form_detail', form_id=evaluation_form.id) }}">Quay lại hồ sơ</a>
+</div>
+
+<div class="card-clean p-3 p-md-4 mb-3">
+  <form method="POST" novalidate>
+    {{ form.hidden_tag() }}
+    <div class="row g-3 mb-3">
+      <div class="col-md-5">
+        {{ form.proposed_title.label(class="form-label") }}
+        {{ form.proposed_title(class="form-select" + (" is-invalid" if form.proposed_title.errors else "")) }}
+        {% for error in form.proposed_title.errors %}<div class="invalid-feedback">{{ error }}</div>{% endfor %}
+      </div>
+      <div class="col-md-7">
+        {{ form.summary.label(class="form-label") }}
+        {{ form.summary(class="form-control", rows="2") }}
+        {% for error in form.summary.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+      </div>
+    </div>
+
+    <div class="table-responsive">
+      <table class="table table-admin align-middle">
+        <thead>
+          <tr>
+            <th>Tiêu chí</th>
+            <th class="text-end">Điểm tối đa</th>
+            <th style="min-width: 150px;">Điểm tự chấm</th>
+            <th style="min-width: 250px;">Giải trình</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for detail, entry in detail_rows %}
+          <tr>
+            <td>
+              {{ entry.form.criterion_id() }}
+              <div class="fw-semibold">{{ detail.criterion.code }} — {{ detail.criterion.name }}</div>
+              <div class="small text-muted">{{ detail.criterion.group_name }}</div>
+              {% if detail.criterion.require_evidence %}
+              <span class="badge bg-warning text-dark mt-1">Cần minh chứng</span>
+              {% endif %}
+            </td>
+            <td class="text-end">{{ "%.2f"|format(detail.criterion.max_score) }}</td>
+            <td>
+              {{ entry.form.self_score(class="form-control form-control-sm" + (" is-invalid" if entry.form.self_score.errors else ""), min="0", max=detail.criterion.max_score, step="0.01") }}
+              {% for error in entry.form.self_score.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+            </td>
+            <td>
+              {{ entry.form.self_note(class="form-control form-control-sm", rows="2") }}
+              {% for error in entry.form.self_note.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+            </td>
+          </tr>
+          {% else %}
+          <tr><td colspan="4" class="text-center text-muted py-4">Hồ sơ chưa có tiêu chí.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    <button class="btn btn-brand btn-sm px-3" type="submit">
+      <i class="bi bi-save me-1"></i>Lưu điểm tự chấm
+    </button>
+  </form>
+</div>
+
+<div class="card-clean p-3 p-md-4">
+  <h3 class="h6 fw-semibold mb-3">Minh chứng</h3>
+  {% for detail, entry in detail_rows %}
+  <section class="border rounded p-3 mb-3">
+    <div class="fw-semibold mb-2">{{ detail.criterion.code }} — {{ detail.criterion.name }}</div>
+    <div class="mb-3">
+      {% for evidence in detail.evidences.order_by(None).all() %}
+      <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 border-bottom py-2">
+        <div>
+          <a href="{{ url_for('evaluation.download_evidence', form_id=evaluation_form.id, evidence_id=evidence.id) }}">
+            <i class="bi bi-paperclip me-1"></i>{{ evidence.original_filename }}
+          </a>
+          <span class="small text-muted ms-2">{{ evidence.file_size_kb }} KB</span>
+          {% if evidence.description %}<div class="small text-muted">{{ evidence.description }}</div>{% endif %}
+        </div>
+        <button type="button" class="btn btn-outline-danger btn-sm"
+                data-bs-toggle="modal" data-bs-target="#confirmActionModal"
+                data-action-url="{{ url_for('evaluation.delete_evidence', form_id=evaluation_form.id, evidence_id=evidence.id) }}"
+                data-confirm-title="Xóa minh chứng"
+                data-confirm-message="Bạn có chắc chắn muốn xóa tệp minh chứng này?"
+                data-confirm-btn="Xóa minh chứng">
+          <i class="bi bi-trash me-1"></i>Xóa
+        </button>
+      </div>
+      {% else %}
+      <div class="small text-muted">Chưa tải minh chứng lên.</div>
+      {% endfor %}
+    </div>
+
+    <form method="POST" enctype="multipart/form-data"
+          action="{{ url_for('evaluation.upload_evidence', form_id=evaluation_form.id, detail_id=detail.id) }}"
+          class="row g-2 align-items-end">
+      {{ upload_forms[detail.id].hidden_tag() }}
+      <div class="col-md-5">
+        {{ upload_forms[detail.id].file.label(class="form-label small") }}
+        {{ upload_forms[detail.id].file(class="form-control form-control-sm") }}
+        <div class="form-text">PDF, Word, Excel, JPG hoặc PNG; tối đa {{ config.MAX_MB }} MB.</div>
+      </div>
+      <div class="col-md-5">
+        {{ upload_forms[detail.id].description.label(class="form-label small") }}
+        {{ upload_forms[detail.id].description(class="form-control form-control-sm") }}
+      </div>
+      <div class="col-md-2 d-grid">
+        <button class="btn btn-outline-brand btn-sm" type="submit">
+          <i class="bi bi-upload me-1"></i>Tải lên
+        </button>
+      </div>
+    </form>
+  </section>
+  {% else %}
+  <div class="text-muted small">Hồ sơ chưa có tiêu chí để đính kèm minh chứng.</div>
+  {% endfor %}
+</div>
+{% endblock %}

@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}Xem minh chứng | {{ evaluation_form.form_code }}{% endblock %}
+{% block page_title %}Xem minh chứng hồ sơ{% endblock %}
+
+{% block content %}
+<div class="card-clean p-3 p-md-4">
+  <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-3">
+    <div>
+      <h2 class="h6 fw-semibold mb-1">{{ evidence.original_filename }}</h2>
+      <div class="small text-muted">
+        {{ evaluation_form.form_code }} · {{ evaluation_form.residential_area.name }}
+      </div>
+      {% if evidence.description %}
+      <div class="small mt-2">{{ evidence.description }}</div>
+      {% endif %}
+    </div>
+    <div class="d-flex gap-2">
+      <a class="btn btn-light border btn-sm"
+         href="{{ url_for('evaluation.form_detail', form_id=evaluation_form.id) }}">
+        Quay lại hồ sơ
+      </a>
+      <a class="btn btn-outline-brand btn-sm"
+         href="{{ url_for('evaluation.download_evidence', form_id=evaluation_form.id, evidence_id=evidence.id) }}">
+        Tải tệp xuống
+      </a>
+    </div>
+  </div>
+
+  {% if preview_type == "pdf" %}
+  <iframe class="w-100 border rounded"
+          style="height: min(75vh, 900px);"
+          src="{{ url_for('evaluation.preview_evidence_file', form_id=evaluation_form.id, evidence_id=evidence.id) }}"
+          title="Xem {{ evidence.original_filename }}"></iframe>
+  {% elif preview_type == "image" %}
+  <div class="text-center bg-light rounded p-2">
+    <img class="img-fluid" style="max-height: 75vh;"
+         src="{{ url_for('evaluation.preview_evidence_file', form_id=evaluation_form.id, evidence_id=evidence.id) }}"
+         alt="{{ evidence.original_filename }}">
+  </div>
+  {% else %}
+  <div class="alert alert-info mb-0">
+    Trình duyệt không hỗ trợ xem trực tiếp định dạng tệp này. Bạn có thể tải tệp xuống để mở.
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

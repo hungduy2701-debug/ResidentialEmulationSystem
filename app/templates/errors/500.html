@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}500 - Lỗi hệ thống{% endblock %}
+{% block page_title %}Lỗi 500{% endblock %}
+{% block content %}
+<div class="card-clean p-5 text-center mx-auto" style="max-width: 560px;">
+  <i class="bi bi-exclamation-octagon text-danger display-4 mb-3"></i>
+  <h2 class="h4 fw-bold">Lỗi xử lý hệ thống (500)</h2>
+  <p class="text-muted">Đã xảy ra lỗi không mong muốn. Vui lòng thử lại sau.</p>
+  <a href="{{ url_for('main.dashboard') }}" class="btn btn-brand btn-sm mt-2">
+    <i class="bi bi-house me-1"></i>Về trang tổng quan
+  </a>
+</div>
+{% endblock %}

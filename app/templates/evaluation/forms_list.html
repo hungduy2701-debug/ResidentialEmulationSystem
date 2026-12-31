@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+{% block title %}Hồ sơ bình xét | Quản lý Thi đua{% endblock %}
+{% block page_title %}Hồ sơ bình xét{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
+  <div>
+    <h2 class="h5 fw-semibold mb-1">
+      {{ "Hồ sơ khu dân cư phụ trách" if current_user.is_area_representative else "Danh sách hồ sơ bình xét" }}
+    </h2>
+    <p class="text-muted small mb-0">
+      {{ "Theo dõi và cập nhật hồ sơ của khu dân cư được phân công." if current_user.is_area_representative else "Tra cứu hồ sơ của các khu dân cư." }}
+    </p>
+  </div>
+  {% if current_user.is_area_representative and current_user.residential_area and current_user.residential_area.is_active %}
+  <a class="btn btn-brand btn-sm" href="{{ url_for('evaluation.new_form') }}">
+    <i class="bi bi-plus-lg me-1"></i>Tạo hồ sơ
+  </a>
+  {% endif %}
+</div>
+
+<div class="card-clean p-3 p-md-4">
+  <form method="GET" class="row g-2 mb-3">
+    <div class="col-sm-8 col-lg-5">
+      <input class="form-control form-control-sm" name="q" value="{{ search }}"
+             placeholder="Tìm mã hồ sơ, khu dân cư hoặc đợt bình xét"
+             aria-label="Từ khóa tìm kiếm">
+    </div>
+    <div class="col-auto">
+      <button class="btn btn-outline-brand btn-sm" type="submit">
+        <i class="bi bi-search me-1"></i>Tìm kiếm
+      </button>
+      {% if search %}
+      <a class="btn btn-light border btn-sm" href="{{ url_for('evaluation.forms_list') }}">Xóa lọc</a>
+      {% endif %}
+    </div>
+  </form>
+
+  <div class="table-responsive">
+    <table class="table table-hover table-admin align-middle mb-0">
+      <thead>
+        <tr>
+          <th>Mã hồ sơ</th>
+          {% if current_user.is_ward_officer %}<th>Khu dân cư</th>{% endif %}
+          <th>Đợt bình xét</th>
+          <th>Điểm tự chấm</th>
+          <th>Danh hiệu đề xuất</th>
+          <th>Trạng thái</th>
+          <th>Cập nhật</th>
+          <th class="text-end">Thao tác</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for evaluation in evaluations.items %}
+        <tr>
+          <td class="fw-semibold">{{ evaluation.form_code }}</td>
+          {% if current_user.is_ward_officer %}<td>{{ evaluation.residential_area.name }}</td>{% endif %}
+          <td>{{ evaluation.evaluation_period.name }}</td>
+          <td>{{ "%.2f"|format(evaluation.total_self_score or 0) }}</td>
+          <td>{{ evaluation.proposed_title or "—" }}</td>
+          <td><span class="badge bg-{{ evaluation.status_badge }}">{{ evaluation.status_label }}</span></td>
+          <td class="small text-muted">{{ evaluation.updated_at|vn_datetime }}</td>
+          <td class="text-end">
+            <a class="btn btn-outline-brand btn-sm"
+               href="{{ url_for('evaluation.form_detail', form_id=evaluation.id) }}">
+              <i class="bi bi-eye me-1"></i>Xem
+            </a>
+          </td>
+        </tr>
+        {% else %}
+        <tr>
+          <td colspan="{{ 8 if current_user.is_ward_officer else 7 }}" class="text-center text-muted py-4">
+            Chưa có hồ sơ bình xét phù hợp.
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  {% if evaluations.pages > 1 %}
+  <nav class="mt-3" aria-label="Phân trang hồ sơ">
+    <ul class="pagination pagination-sm justify-content-end mb-0">
+      {% for page in evaluations.iter_pages() %}
+        {% if page %}
+        <li class="page-item {{ 'active' if page == evaluations.page }}">
+          <a class="page-link" href="{{ url_for('evaluation.forms_list', page=page, q=search) }}">{{ page }}</a>
+        </li>
+        {% else %}
+        <li class="page-item disabled"><span class="page-link">…</span></li>
+        {% endif %}
+      {% endfor %}
+    </ul>
+  </nav>
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+{% block title %}Khu dân cư | Quản lý Thi đua{% endblock %}
+{% block page_title %}Quản lý khu dân cư{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
+  <div>
+    <h2 class="h5 fw-semibold mb-1">Danh sách khu dân cư</h2>
+    <p class="text-muted small mb-0">Tra cứu và cập nhật thông tin các khu dân cư.</p>
+  </div>
+  <a class="btn btn-brand btn-sm" href="{{ url_for('management.new_residential_area') }}">
+    <i class="bi bi-plus-lg me-1"></i>Thêm khu dân cư
+  </a>
+</div>
+
+<div class="card-clean p-3 p-md-4">
+  <form method="GET" class="row g-2 mb-3">
+    <div class="col-sm-8 col-lg-5">
+      <input class="form-control form-control-sm" name="q" value="{{ search }}"
+             placeholder="Tìm mã, tên hoặc người đại diện" aria-label="Từ khóa tìm kiếm">
+    </div>
+    <div class="col-auto">
+      <button class="btn btn-outline-brand btn-sm" type="submit">
+        <i class="bi bi-search me-1"></i>Tìm kiếm
+      </button>
+      {% if search %}
+      <a class="btn btn-light border btn-sm" href="{{ url_for('management.residential_areas') }}">Xóa lọc</a>
+      {% endif %}
+    </div>
+  </form>
+
+  <div class="table-responsive">
+    <table class="table table-hover table-admin align-middle mb-0">
+      <thead>
+        <tr>
+          <th>Mã</th>
+          <th>Tên khu dân cư</th>
+          <th>Người đại diện</th>
+          <th>Số hộ</th>
+          <th>Trạng thái</th>
+          <th class="text-end">Thao tác</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for area in areas.items %}
+        <tr>
+          <td class="fw-semibold">{{ area.code }}</td>
+          <td>
+            <div>{{ area.name }}</div>
+            {% if area.address %}<div class="small text-muted">{{ area.address }}</div>{% endif %}
+          </td>
+          <td>
+            {{ area.leader_name or "—" }}
+            {% if area.leader_phone %}<div class="small text-muted">{{ area.leader_phone }}</div>{% endif %}
+          </td>
+          <td>{{ area.household_count }}</td>
+          <td>
+            <span class="badge bg-{{ 'success' if area.is_active else 'secondary' }}">
+              {{ "Đang hoạt động" if area.is_active else "Ngừng hoạt động" }}
+            </span>
+          </td>
+          <td class="text-end text-nowrap">
+            <a class="btn btn-outline-brand btn-sm"
+               href="{{ url_for('management.edit_residential_area', area_id=area.id) }}"
+               aria-label="Sửa {{ area.name }}">
+              <i class="bi bi-pencil-square"></i>
+            </a>
+            <button type="button" class="btn btn-outline-danger btn-sm"
+                    data-bs-toggle="modal" data-bs-target="#confirmActionModal"
+                    data-action-url="{{ url_for('management.delete_residential_area', area_id=area.id) }}"
+                    data-confirm-title="Xóa khu dân cư"
+                    data-confirm-message="Chỉ xóa được khu dân cư chưa được gán tài khoản và chưa có hồ sơ."
+                    data-confirm-btn="Xóa khu dân cư"
+                    aria-label="Xóa {{ area.name }}">
+              <i class="bi bi-trash"></i>
+            </button>
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="6" class="text-center text-muted py-4">Không tìm thấy khu dân cư.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  {% if areas.pages > 1 %}
+  <nav class="mt-3" aria-label="Phân trang khu dân cư">
+    <ul class="pagination pagination-sm justify-content-end mb-0">
+      {% for page in areas.iter_pages() %}
+        {% if page %}
+        <li class="page-item {{ 'active' if page == areas.page }}">
+          <a class="page-link" href="{{ url_for('management.residential_areas', page=page, q=search) }}">{{ page }}</a>
+        </li>
+        {% else %}
+        <li class="page-item disabled"><span class="page-link">…</span></li>
+        {% endif %}
+      {% endfor %}
+    </ul>
+  </nav>
+  {% endif %}
+</div>
+{% endblock %}

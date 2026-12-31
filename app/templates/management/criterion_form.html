@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% block title %}{{ page_heading }} | Quản lý Thi đua{% endblock %}
+{% block page_title %}{{ page_heading }}{% endblock %}
+
+{% block content %}
+<div class="card-clean p-3 p-md-4" style="max-width: 900px;">
+  <form method="POST" novalidate>
+    {{ form.hidden_tag() }}
+    <div class="row g-3">
+      <div class="col-md-6">
+        {{ form.evaluation_period_id.label(class="form-label") }}
+        {{ form.evaluation_period_id(class="form-select" + (" is-invalid" if form.evaluation_period_id.errors else "")) }}
+        {% for error in form.evaluation_period_id.errors %}<div class="invalid-feedback">{{ error }}</div>{% endfor %}
+      </div>
+      <div class="col-md-3">
+        {{ form.code.label(class="form-label") }}
+        {{ form.code(class="form-control" + (" is-invalid" if form.code.errors else "")) }}
+        {% for error in form.code.errors %}<div class="invalid-feedback">{{ error }}</div>{% endfor %}
+      </div>
+      <div class="col-md-3">
+        {{ form.group_name.label(class="form-label") }}
+        {{ form.group_name(class="form-control" + (" is-invalid" if form.group_name.errors else "")) }}
+        {% for error in form.group_name.errors %}<div class="invalid-feedback">{{ error }}</div>{% endfor %}
+      </div>
+      <div class="col-12">
+        {{ form.name.label(class="form-label") }}
+        {{ form.name(class="form-control" + (" is-invalid" if form.name.errors else "")) }}
+        {% for error in form.name.errors %}<div class="invalid-feedback">{{ error }}</div>{% endfor %}
+      </div>
+      <div class="col-md-6">
+        {{ form.max_score.label(class="form-label") }}
+        {{ form.max_score(class="form-control" + (" is-invalid" if form.max_score.errors else ""), min="0.01", max="9999.99", step="0.01") }}
+        {% for error in form.max_score.errors %}<div class="invalid-feedback">{{ error }}</div>{% endfor %}
+      </div>
+      <div class="col-md-6">
+        {{ form.display_order.label(class="form-label") }}
+        {{ form.display_order(class="form-control" + (" is-invalid" if form.display_order.errors else ""), min="1") }}
+        {% for error in form.display_order.errors %}<div class="invalid-feedback">{{ error }}</div>{% endfor %}
+      </div>
+      <div class="col-md-6">
+        {{ form.evaluation_rule.label(class="form-label") }}
+        {{ form.evaluation_rule(class="form-select" + (" is-invalid" if form.evaluation_rule.errors else "")) }}
+        {% for error in form.evaluation_rule.errors %}<div class="invalid-feedback">{{ error }}</div>{% endfor %}
+      </div>
+      <div class="col-md-6">
+        {{ form.threshold_value.label(class="form-label") }}
+        {{ form.threshold_value(class="form-control" + (" is-invalid" if form.threshold_value.errors else ""), min="0.01", max="100", step="0.01") }}
+        {% for error in form.threshold_value.errors %}<div class="invalid-feedback">{{ error }}</div>{% endfor %}
+        <div class="form-text">
+          Chỉ nhập khi chọn quy tắc tỷ lệ tối thiểu. TC2/TC9 tự nhận ngưỡng 85%/100%; TC10 được xét theo điểm cán bộ.
+        </div>
+      </div>
+      <div class="col-12">
+        {{ form.description.label(class="form-label") }}
+        {{ form.description(class="form-control", rows="3") }}
+      </div>
+      <div class="col-12 d-flex flex-wrap gap-4">
+        <div class="form-check">
+          {{ form.require_evidence(class="form-check-input") }}
+          {{ form.require_evidence.label(class="form-check-label") }}
+        </div>
+        <div class="form-check">
+          {{ form.is_active(class="form-check-input") }}
+          {{ form.is_active.label(class="form-check-label") }}
+        </div>
+      </div>
+    </div>
+    <div class="d-flex gap-2 mt-4">
+      {{ form.submit(class="btn btn-brand btn-sm px-3") }}
+      <a class="btn btn-light border btn-sm" href="{{ url_for('management.criteria') }}">Hủy</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

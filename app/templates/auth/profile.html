@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+{% block title %}Thông tin cá nhân | Hệ thống Quản lý Thi đua Khu dân cư{% endblock %}
+{% block page_title %}Thông tin cá nhân &amp; Đổi mật khẩu{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+  <div class="col-12 col-lg-6">
+    <div class="card-clean p-4 h-100">
+      <h2 class="h6 fw-semibold text-success mb-3">
+        <i class="bi bi-person-vcard me-2"></i>Thông tin tài khoản
+      </h2>
+
+      <div class="mb-3 p-3 rounded bg-light small">
+        <div class="row g-2">
+          <div class="col-sm-6">
+            <span class="text-muted">Tên đăng nhập:</span>
+            <strong class="d-block">{{ current_user.username }}</strong>
+          </div>
+          <div class="col-sm-6">
+            <span class="text-muted">Vai trò:</span>
+            <strong class="d-block text-success">
+              {{ current_user.role.name if current_user.role else 'Chưa phân quyền' }}
+            </strong>
+          </div>
+          {% if current_user.is_area_representative %}
+          <div class="col-12">
+            <span class="text-muted">Khu dân cư phụ trách:</span>
+            <strong class="d-block">
+              {{ current_user.residential_area.name if current_user.residential_area else 'Chưa được phân công' }}
+            </strong>
+          </div>
+          {% endif %}
+        </div>
+      </div>
+
+      <form method="POST" novalidate>
+        {{ profile_form.hidden_tag() }}
+        <div class="mb-3">
+          {{ profile_form.full_name.label(class="form-label small fw-medium") }}
+          {{ profile_form.full_name(class="form-control" + (" is-invalid" if profile_form.full_name.errors else "")) }}
+          {% for error in profile_form.full_name.errors %}
+            <div class="invalid-feedback">{{ error }}</div>
+          {% endfor %}
+        </div>
+        <div class="mb-3">
+          {{ profile_form.email.label(class="form-label small fw-medium") }}
+          {{ profile_form.email(class="form-control" + (" is-invalid" if profile_form.email.errors else "")) }}
+          {% for error in profile_form.email.errors %}
+            <div class="invalid-feedback">{{ error }}</div>
+          {% endfor %}
+        </div>
+        <div class="mb-3">
+          {{ profile_form.phone.label(class="form-label small fw-medium") }}
+          {{ profile_form.phone(class="form-control" + (" is-invalid" if profile_form.phone.errors else "")) }}
+          {% for error in profile_form.phone.errors %}
+            <div class="invalid-feedback">{{ error }}</div>
+          {% endfor %}
+        </div>
+        {{ profile_form.submit_profile(class="btn btn-brand btn-sm px-4") }}
+      </form>
+    </div>
+  </div>
+
+  <div class="col-12 col-lg-6">
+    <div class="card-clean p-4 h-100">
+      <h2 class="h6 fw-semibold text-success mb-3">
+        <i class="bi bi-shield-lock me-2"></i>Đổi mật khẩu
+      </h2>
+      <form method="POST" novalidate>
+        {{ password_form.hidden_tag() }}
+        <div class="mb-3">
+          {{ password_form.current_password.label(class="form-label small fw-medium") }}
+          {{ password_form.current_password(class="form-control" + (" is-invalid" if password_form.current_password.errors else ""), autocomplete="current-password") }}
+          {% for error in password_form.current_password.errors %}
+            <div class="invalid-feedback">{{ error }}</div>
+          {% endfor %}
+        </div>
+        <div class="mb-3">
+          {{ password_form.new_password.label(class="form-label small fw-medium") }}
+          {{ password_form.new_password(class="form-control" + (" is-invalid" if password_form.new_password.errors else ""), autocomplete="new-password") }}
+          {% for error in password_form.new_password.errors %}
+            <div class="invalid-feedback">{{ error }}</div>
+          {% endfor %}
+        </div>
+        <div class="mb-3">
+          {{ password_form.confirm_password.label(class="form-label small fw-medium") }}
+          {{ password_form.confirm_password(class="form-control" + (" is-invalid" if password_form.confirm_password.errors else ""), autocomplete="new-password") }}
+          {% for error in password_form.confirm_password.errors %}
+            <div class="invalid-feedback">{{ error }}</div>
+          {% endfor %}
+        </div>
+        {{ password_form.submit_password(class="btn btn-outline-brand btn-sm px-4") }}
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}
